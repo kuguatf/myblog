@@ -276,3 +276,19 @@
 - 使用文档内部链接全部相对路径；`writing.md` 两处写错的相对链接（`faq.md`、`guide/deploy.md`）已修正，图片示例不再写成「感叹号 + 方括号 + 圆括号」的完整语法，以免被链接检查误判为相对链接。
 
 **链接检查**：`check-links.sh --dir docs` 与 `--dir .` 均「无断链」；`verify.sh --stage all --run` 见下条日志。
+
+## 段 12 · 2026-12-21 交付后反馈⑥：代码入库并推送到 GitHub
+
+| 动作 | 文件 | 说明 |
+|---|---|---|
+| 新增 | `.git`（初个提交 `15b2048`）、remote `origin` | `main` 跟踪 `origin/main`；180 个文件，排除 `node_modules`/`.next`/`data`/`.env`/`logs`/`backups` |
+| 修改 | `README.md` | 首段加仓库地址一行 |
+| 修改 | `docs/faq.md` | 「忘记改过哪些东西 / 想回滚」由「无 git，靠记录」改写为 `git log/diff/revert/reset`，并注明数据不在 git 内 |
+| 修改 | `CHANGELOG.md` | 已知限制末条改为「`data/` 与 `.env` 不进 git」 |
+| 修改 | `state.md` | 追加 1 条日志 |
+
+**归家检查**：仓库地址只写在 `README.md` 一处；git 工作流只在 `faq.md` 写一次；「无 git 降级」是历史决定，`05-review.md` 与 `03-code.md` 作为构建档案**不回改**，由本段与 `state.md` 说明现状。
+
+**安全**：提交前扫描过 `$2[aby]$` 哈希、`AUTH_SECRET=`、`sk-` 前缀，命中的都是文档示例与 `.env.example` 占位值；`.env`、`data/blog.db`、`data/uploads/` 均被忽略，未进入历史。
+
+**链接检查**：新增/修改文档不含相对链接新增项；`verify.sh --stage 8 --run` 复跑通过。

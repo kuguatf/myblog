@@ -127,3 +127,4 @@ backflow:
 - 2026-12-21T01:40+08:00 顺带发现：阶段 7 验证 `setup.sh` 时它写的是真实 `.env`，把管理员口令哈希换成了临时口令，导致登录一直 401、测试 24 条被取消。已按 `changeme123` 重建哈希（转义 `$`）并复验登录 200（by: agent）
 - 2026-12-21T02:30+08:00 交付后反馈③：后台新增 `/admin/settings` 站点配置（站点信息 / 页脚 / 关于页 / 后台口令），数据落 `settings` 表；口令改为「库内哈希优先 + `.env` 兜底」，JWT 带 `sessionEpoch`，改口令即踢掉旧会话（页面层 `requireAdminPage()`，因 proxy 读不了 SQLite）；33 条测试全绿（by: user 要求 / agent 实现）
 - 2026-12-21T03:30+08:00 交付后反馈⑤：补齐面向使用者的项目文档——`docs/README.md`（两层索引）+ `docs/guide/{quickstart,writing,admin,deploy,development}.md` + `docs/faq.md` + 根 `CHANGELOG.md`；README 加「先看哪份文档」入口表；`writing.md` 两处相对链接写错、图片示例被链接检查误判，已修；`check-links.sh --dir docs` 与 `--dir .` 均无断链（by: user 要求 / agent 编写）
+- 2026-12-21T04:10+08:00 代码纳入版本管理：`git init -b main` + 首个提交 `15b2048`，推送到 <https://github.com/kuguatf/myblog>（public）；`.gitignore` 已排除 `node_modules`/`.next`/`data`/`.env`/`logs`/`backups`；此前的「无 git 降级」说明与 FAQ 已同步改为 git 工作流（by: user 要求 / agent 执行）

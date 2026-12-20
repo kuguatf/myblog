@@ -98,7 +98,16 @@ KEEP=7 bash docs/pipeline/06-ops/scripts/backup.sh
 
 ## 忘记改过哪些东西 / 想回滚
 
-没有 git 仓库时（本项目当前状态），靠 `docs/pipeline/03-code.md` 的「交付后反馈①–④」逐条记录改动与复验结果。建议尽快 `git init` 固化基线，之后回滚就是 `git revert` 或按上述备份恢复。
+代码已纳入 git（`main` 跟踪 `origin/main`）：
+
+```bash
+git log --oneline -10                 # 最近改了什么
+git diff HEAD~1 --stat                # 上一次改动的文件清单
+git revert <sha>                      # 撤销某次提交（保留历史）
+git reset --hard origin/main          # 本地乱改之后直接对齐远端
+```
+
+数据（`data/`、`.env`）**不在** git 里，回滚代码不会回滚文章与口令；数据靠 `backup.sh`。逐条改动记录另见 `docs/pipeline/03-code.md` 的「交付后反馈①–④」。
 
 ## 数据都在哪，怎么整体搬走
 
