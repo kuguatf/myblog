@@ -1,0 +1,149 @@
+<!doctype html>
+<!--
+  界面稿 P4 · 标签总览
+  对应需求：P4 / US2（US2-AC2）
+  依赖接口：GET /tags
+  确认状态：待闸门 3
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P4 · 标签 · myblog</title>
+<style>
+  :root{
+    --paper:#F7F3EC; --panel:#FFFDF9; --ink:#161310; --muted:#6E6459; --line:#E0D8CB;
+    --accent:#B33A26; --danger:#B3261E;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace; --max:1180px;
+  }
+  [data-theme="dark"]{ --paper:#131110; --panel:#1A1715; --ink:#F1EAE0; --muted:#9C9186; --line:#2C2723; --accent:#E2705A; --danger:#F08070; }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .statebar{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;padding:8px 20px;background:#12100E;color:#fff;font-size:12px}
+  .statebar button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#332C26;color:#fff}
+  .statebar button[aria-pressed="true"]{background:var(--accent)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+  header.site{position:sticky;top:33px;z-index:40;background:var(--paper);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;justify-content:space-between;height:74px}
+  .brand{font-family:var(--serif);font-size:25px}
+  .brand span{color:var(--accent)}
+  nav.mainnav{display:flex;gap:28px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  nav.mainnav a[aria-current]{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px}
+  .icon-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;font-size:13px}
+  .page-head{padding:64px 0 40px;border-bottom:1px solid var(--ink)}
+  .page-head .kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+  .page-head h1{font-family:var(--serif);font-size:clamp(38px,5vw,62px);margin:0 0 16px;font-weight:400;letter-spacing:-.02em;line-height:1.05}
+  .page-head p{color:var(--muted);font-size:15px;margin:0;max-width:60ch;line-height:1.75}
+  .tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-top:0;margin-bottom:40px}
+  .tagcard{background:var(--paper);padding:26px 24px 22px;display:flex;flex-direction:column;gap:6px;min-height:150px}
+  .tagcard:hover{background:var(--panel)}
+  .tagcard .top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .tagcard h2{font-family:var(--serif);font-size:26px;margin:0;font-weight:400}
+  .tagcard .n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+  .tagcard p{margin:auto 0 0;font-size:12.5px;color:var(--muted);line-height:1.65}
+  .tagcard .lat{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;font-size:12px;color:var(--muted)}
+  footer.site{border-top:1px solid var(--line);margin-top:60px;padding:40px 0 60px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  [data-state] .only-empty,[data-state] .only-loading,[data-state] .only-error,[data-state] .only-ok{display:none}
+  [data-state="empty"] .only-empty{display:block}
+  [data-state="loading"] .only-loading{display:block}
+  [data-state="error"] .only-error{display:block}
+  [data-state="ok"] .only-ok{display:block}
+  .empty{padding:80px 24px;text-align:center;border:1px dashed var(--line);border-radius:4px;margin:30px 0}
+  .empty h3{font-family:var(--serif);font-size:26px;margin:0 0 10px;font-weight:400}
+  .empty p{color:var(--muted);margin:0;font-size:14px}
+  .btn{display:inline-block;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:10px 20px;font-size:13px;border-radius:2px;cursor:pointer}
+  .sk{height:14px;border-radius:4px;background:linear-gradient(90deg,#EBE4D8,#DDD4C4,#EBE4D8);background-size:200% 100%;animation:sk 1.3s infinite}
+  [data-theme="dark"] .sk{background:linear-gradient(90deg,#241F1B,#2E2823,#241F1B);background-size:200% 100%}
+  .skcard{background:var(--paper);padding:26px 24px;min-height:150px}
+  @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .alert{border:1px solid var(--danger);color:var(--danger);padding:14px 16px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin:24px 0}
+  @media (max-width:900px){nav.mainnav{display:none}}
+</style>
+</head>
+<body>
+
+<div class="statebar" id="statebar">
+  <span>界面状态预览</span>
+  <button data-set="ok" aria-pressed="true">成功</button>
+  <button data-set="empty" aria-pressed="false">空</button>
+  <button data-set="loading" aria-pressed="false">加载</button>
+  <button data-set="error" aria-pressed="false">错误</button>
+  <button data-theme-toggle aria-pressed="false">暗色</button>
+</div>
+
+<header class="site">
+  <div class="wrap hd">
+    <a class="brand" href="#">fang<span>·</span>notes</a>
+    <nav class="mainnav"><a href="#">首页</a><a href="#">归档</a><a href="#" aria-current="page">标签</a><a href="#">关于</a></nav>
+    <div><button class="icon-btn" title="搜索">⌕</button> <button class="icon-btn" data-theme-toggle>◐</button></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-head">
+    <div class="kicker">Tags</div>
+    <h1>标签</h1>
+    <p>20 个标签，按文章数从多到少。点进去看该主题下的全部文章。</p>
+  </div>
+
+  <div id="screen" data-state="ok">
+    <div class="only-ok">
+      <div class="tags">
+        <a class="tagcard" href="#"><div class="top"><h2>运维</h2><span class="n">11 篇</span></div><p>备份、守护、日志与一次真实的事故复盘。</p><div class="lat">最近：一个人维护的博客，需要哪些自动化</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>前端</h2><span class="n">9 篇</span></div><p>渲染管线、锚点、Tailwind 4 与排版细节。</p><div class="lat">最近：Tailwind 4 的 CSS-first 配置</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>sqlite</h2><span class="n">8 篇</span></div><p>单文件数据库的边界、索引与 WAL。</p><div class="lat">最近：用 WAL 把读延迟压到 3ms</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>架构</h2><span class="n">7 篇</span></div><p>模块边界、依赖方向与"什么时候才该拆"。</p><div class="lat">最近：RSC 到底该读哪儿的数据</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>nextjs</h2><span class="n">6 篇</span></div><p>App Router、RSC、Route Handlers 的实操。</p><div class="lat">最近：RSC 到底该读哪儿的数据</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>nas</h2><span class="n">5 篇</span></div><p>家里的那台机器：容器、磁盘与网络。</p><div class="lat">最近：从 Docker Compose 到单向备份</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>性能</h2><span class="n">4 篇</span></div><p>延迟、吞吐与"先量化再优化"。</p><div class="lat">最近：用 WAL 把读延迟压到 3ms</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>markdown</h2><span class="n">3 篇</span></div><p>unified、Shiki、sanitize 白名单。</p><div class="lat">最近：渲染管线的三个坑</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>安全</h2><span class="n">3 篇</span></div><p>会话、哈希与最小权限。</p><div class="lat">最近：bcrypt、jose 和一次会话设计的取舍</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>测试</h2><span class="n">2 篇</span></div><p>接缝选择比覆盖率更重要。</p><div class="lat">最近：用 node:test 打真实 HTTP 接缝</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>工程</h2><span class="n">2 篇</span></div><p>流程、闸门与自我约束。</p><div class="lat">最近：一个人维护的博客，需要哪些自动化</div></a>
+        <a class="tagcard" href="#"><div class="top"><h2>随笔</h2><span class="n">1 篇</span></div><p>不算技术的那部分。</p><div class="lat">最近：年终：这一年我删掉了七个自建服务</div></a>
+      </div>
+    </div>
+
+    <div class="only-empty">
+      <div class="empty"><h3>还没有标签</h3><p>发布第一篇文章后，标签会自动出现在这里。</p></div>
+    </div>
+
+    <div class="only-loading">
+      <div class="tags">
+        <div class="skcard"><div class="sk" style="width:48%;height:24px"></div><div class="sk" style="width:82%;margin-top:22px"></div><div class="sk" style="width:60%;margin-top:10px"></div></div>
+        <div class="skcard"><div class="sk" style="width:40%;height:24px"></div><div class="sk" style="width:76%;margin-top:22px"></div><div class="sk" style="width:54%;margin-top:10px"></div></div>
+        <div class="skcard"><div class="sk" style="width:52%;height:24px"></div><div class="sk" style="width:80%;margin-top:22px"></div><div class="sk" style="width:66%;margin-top:10px"></div></div>
+        <div class="skcard"><div class="sk" style="width:44%;height:24px"></div><div class="sk" style="width:72%;margin-top:22px"></div><div class="sk" style="width:58%;margin-top:10px"></div></div>
+        <div class="skcard"><div class="sk" style="width:50%;height:24px"></div><div class="sk" style="width:78%;margin-top:22px"></div><div class="sk" style="width:62%;margin-top:10px"></div></div>
+        <div class="skcard"><div class="sk" style="width:38%;height:24px"></div><div class="sk" style="width:70%;margin-top:22px"></div><div class="sk" style="width:50%;margin-top:10px"></div></div>
+      </div>
+    </div>
+
+    <div class="only-error">
+      <div class="alert"><span>标签加载失败（ERR_DB_LOCK）</span><button class="btn">重试</button></div>
+    </div>
+  </div>
+</div>
+
+<footer class="site wrap">
+  <span>© 2026 fang · CC BY-NC-SA 4.0</span>
+  <span><a href="#">RSS</a> · <a href="#">GitHub</a></span>
+</footer>
+
+<script>
+  document.getElementById('statebar').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    if (btn.hasAttribute('data-theme-toggle')) {
+      var on = btn.getAttribute('aria-pressed') === 'true';
+      document.documentElement.dataset.theme = on ? 'light' : 'dark';
+      btn.setAttribute('aria-pressed', String(!on)); return;
+    }
+    document.getElementById('screen').dataset.state = btn.dataset.set;
+    this.querySelectorAll('button[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+  });
+</script>
+</body>
+</html>

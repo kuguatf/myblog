@@ -1,0 +1,212 @@
+<!doctype html>
+<!--
+  界面稿 P9 · 后台编辑器
+  对应需求：P9 / US9（US9-AC1、AC2、AC3）、US10（US10-AC3）
+  依赖接口：POST /api/posts、PUT /api/posts/:id、POST /api/preview、POST /api/upload
+  确认状态：待闸门 3
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P9 · 编辑器 · myblog</title>
+<style>
+  :root{
+    --paper:#F7F3EC; --panel:#FFFDF9; --ink:#161310; --muted:#6E6459; --line:#E0D8CB;
+    --accent:#B33A26; --danger:#B3261E; --ok:#3F6B4A; --warn:#8A6A1F; --code:#1D1A17;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace;
+  }
+  [data-theme="dark"]{ --paper:#131110; --panel:#1A1715; --ink:#F1EAE0; --muted:#9C9186; --line:#2C2723; --accent:#E2705A; --danger:#F08070; --ok:#7FB68C; --warn:#D6B45C; --code:#0C0A09; }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  a{color:inherit;text-decoration:none}
+  .statebar{display:flex;gap:8px;align-items:center;padding:8px 20px;background:#0B0A09;color:#fff;font-size:12px;flex:0 0 auto}
+  .statebar button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#2A2420;color:#fff}
+  .statebar button[aria-pressed="true"]{background:var(--accent)}
+  .topbar{flex:0 0 auto;display:flex;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .back{font-size:12.5px;color:var(--muted)}
+  .topbar h1{font-family:var(--serif);font-size:17px;margin:0;font-weight:400}
+  .pill{font-size:10.5px;border:1px solid currentColor;border-radius:999px;padding:1px 9px;letter-spacing:.04em}
+  .pill.draft{color:var(--warn)} .pill.pub{color:var(--ok)}
+  .grow{flex:1}
+  .btn{border:1px solid var(--line);background:transparent;color:var(--ink);padding:8px 15px;font-size:12.5px;border-radius:2px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .btn[disabled]{opacity:.55;cursor:default}
+  .spinner{display:inline-block;width:11px;height:11px;border:1.5px solid rgba(0,0,0,.25);border-top-color:currentColor;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px;vertical-align:-1px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .metaarea{flex:0 0 auto;padding:18px 24px 14px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .titleinput{width:100%;border:0;background:transparent;color:var(--ink);font-family:var(--serif);font-size:30px;line-height:1.25;outline:none;padding:0;margin-bottom:12px;letter-spacing:-.01em}
+  .titleinput::placeholder{color:var(--muted);opacity:.5}
+  .metarow{display:flex;flex-wrap:wrap;gap:18px;align-items:center;font-size:12px;color:var(--muted)}
+  .metarow .f{display:flex;align-items:center;gap:6px}
+  .metarow input{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:2px;padding:5px 9px;font-size:12px;font-family:var(--mono);outline:none;min-width:180px}
+  .metarow input:focus{border-color:var(--ink)}
+  .metarow .prefix{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .tagbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--line);border-radius:2px;padding:4px 8px;min-width:220px}
+  .tagbox .t{font-size:11.5px;background:rgba(179,58,38,.1);color:var(--accent);border-radius:999px;padding:1px 8px}
+  .tagbox input{border:0;padding:2px 0;min-width:60px;font-family:var(--sans);flex:1}
+  .errline{color:var(--danger);font-size:11.5px;margin-top:6px;display:none}
+  .errline.show{display:block}
+  .workspace{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+  .pane{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)}
+  .pane:last-child{border-right:0}
+  .panehead{display:flex;align-items:center;gap:10px;padding:9px 18px;border-bottom:1px solid var(--line);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);background:var(--paper);flex:0 0 auto}
+  .panehead .grow{flex:1}
+  .panehead button{font-size:11.5px;letter-spacing:0;text-transform:none}
+  textarea{flex:1;width:100%;border:0;outline:none;resize:none;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:13px;line-height:1.85;padding:20px 22px}
+  .preview{flex:1;overflow:auto;padding:20px 34px 60px;background:var(--panel)}
+  .prose{font-family:var(--serif);font-size:16px;line-height:1.9;max-width:100%}
+  .prose h2{font-size:23px;margin:30px 0 12px;font-weight:400}
+  .prose h3{font-size:17.5px;margin:24px 0 10px}
+  .prose p{margin:0 0 16px}
+  .prose code{font-family:var(--mono);font-size:.85em;background:rgba(0,0,0,.06);padding:2px 4px;border-radius:3px}
+  .prose pre{margin:0 0 18px;padding:14px;border-radius:3px;background:var(--code);color:#E8E2D9;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7}
+  .prose blockquote{margin:0 0 18px;padding-left:16px;border-left:2px solid var(--accent);color:var(--muted);font-style:italic}
+  .uploadbar{display:flex;gap:8px;align-items:center;padding:8px 18px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted);background:var(--paper);flex:0 0 auto}
+  .uploadbar .hint{font-family:var(--mono);font-size:11px}
+  .banner{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 18px;font-size:12.5px;border-bottom:1px solid var(--line);background:var(--paper);color:var(--muted);flex:0 0 auto}
+  body[data-state="error"] .banner{background:rgba(179,38,30,.07);color:var(--danger)}
+  .banner .ok{color:var(--ok)}
+  [data-state] .only-empty,[data-state] .only-loading,[data-state] .only-error,[data-state] .only-ok{display:none}
+  [data-state="empty"] .only-empty{display:inline-flex}
+  [data-state="loading"] .only-loading{display:inline-flex}
+  [data-state="error"] .only-error{display:inline-flex}
+  [data-state="ok"] .only-ok{display:inline-flex}
+  .savebar{display:flex;gap:8px;align-items:center}
+  .draftbtn{display:none}
+  .pubbtn{display:none}
+  .hasstate .draftbtn,.hasstate .pubbtn{display:inline-block}
+  @media (max-width:1000px){
+    .workspace{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+    .pane{border-right:0;border-bottom:1px solid var(--line)}
+    .titleinput{font-size:22px}
+  }
+</style>
+</head>
+<body data-state="ok">
+
+<div class="statebar" id="statebar">
+  <span>界面状态预览</span>
+  <button data-set="ok" aria-pressed="true">编辑中</button>
+  <button data-set="empty" aria-pressed="false">新建空表单</button>
+  <button data-set="loading" aria-pressed="false">保存中</button>
+  <button data-set="error" aria-pressed="false">409 / 上传失败</button>
+  <button data-theme-toggle aria-pressed="false">暗色</button>
+</div>
+
+<div class="topbar">
+  <a class="back" href="#">← 返回列表</a>
+  <h1 id="edHead">编辑文章</h1>
+  <span class="pill draft" id="edPill">草稿</span>
+  <div class="grow"></div>
+  <div class="savebar" id="savebar">
+    <span class="only-ok"><button class="btn">存草稿</button> <button class="btn primary">发布</button></span>
+    <span class="only-empty"><button class="btn">存草稿</button> <button class="btn primary" disabled>发布</button></span>
+    <span class="only-loading" style="align-items:center;font-size:12.5px;color:var(--muted)"><span class="spinner"></span>保存中…</span>
+    <span class="only-error"><button class="btn">存草稿</button> <button class="btn primary">重新发布</button></span>
+  </div>
+</div>
+
+<div class="metaarea">
+  <input class="titleinput" id="title" placeholder="无标题文章" value="为什么我把 Postgres 换回了 SQLite" />
+  <div class="metarow">
+    <div class="f"><span class="prefix">/posts/</span><input id="slug" value="why-sqlite-again" aria-label="slug" /></div>
+    <div class="f">
+      <span>标签</span>
+      <div class="tagbox"><span class="t">sqlite ×</span><span class="t">架构 ×</span><input placeholder="添加标签后回车" aria-label="添加标签" /></div>
+    </div>
+    <div class="f"><span>题图</span><button class="btn" style="padding:5px 11px;font-size:11.5px">选择图片</button><span class="hint" style="font-family:var(--mono);font-size:11px">未设置</span></div>
+  </div>
+  <p class="errline" id="slugErr">slug 已存在，换一个（该 slug 已被《用 WAL 把读延迟压到 3ms》占用）。</p>
+</div>
+
+<div class="banner">
+  <span class="only-ok ok">预览与详情页使用同一渲染管线（/api/preview）。</span>
+  <span class="only-loading"><span class="spinner"></span>正在保存…</span>
+  <span class="only-error">图片上传失败（415）：只接受 png / jpeg / webp / gif，且不超过 5MB。</span>
+  <span class="only-empty">新建文章 · 填好标题与正文后即可存草稿</span>
+  <span style="font-size:11px;font-family:var(--mono)">Markdown · 自动保存未启用</span>
+</div>
+
+<div class="workspace">
+  <section class="pane">
+    <div class="panehead"><span>Markdown</span><div class="grow"></div>
+      <button class="btn" style="padding:4px 10px">插入图片</button>
+      <button class="btn" style="padding:4px 10px">插入代码块</button>
+      <span style="font-family:var(--mono);font-size:11px">1,284 字</span>
+    </div>
+    <textarea id="body" spellcheck="false">## 换回去的三个理由
+
+十二个容器的编排换来的是运维负担。单机单人的场景下，一个文件加三条 PRAGMA，比一套连接池和备份流程更可靠。
+
+### 一、备份从"流程"变成"命令"
+
+以前备份要跑 `pg_dump`、要留连接串、要确认时区。现在：
+
+```sh
+sqlite3 data/blog.db ".backup 'data/backups/2026-12-20.db'"
+```
+
+### 二、读延迟更稳
+
+> P95 从 24ms 掉到 3ms。这不是数据库更强，是路径更短。
+
+### 三、故障面更小
+
+- 少一个守护进程
+- 少一套端口与密码
+- 少一处"容器起没起"的判断
+
+代价也要写清楚：**单写者串行**，写入必须短事务；原生模块要跟着 Node 版本重编。</textarea>
+  </section>
+
+  <section class="pane">
+    <div class="panehead"><span>预览</span><div class="grow"></div><span style="font-family:var(--mono);font-size:11px">/api/preview</span></div>
+    <div class="preview">
+      <div class="prose">
+        <h2>换回去的三个理由</h2>
+        <p>十二个容器的编排换来的是运维负担。单机单人的场景下，一个文件加三条 PRAGMA，比一套连接池和备份流程更可靠。</p>
+        <h3>一、备份从"流程"变成"命令"</h3>
+        <p>以前备份要跑 <code>pg_dump</code>、要留连接串、要确认时区。现在：</p>
+        <pre>sqlite3 data/blog.db ".backup 'data/backups/2026-12-20.db'"</pre>
+        <h3>二、读延迟更稳</h3>
+        <blockquote>P95 从 24ms 掉到 3ms。这不是数据库更强，是路径更短。</blockquote>
+        <h3>三、故障面更小</h3>
+        <p>· 少一个守护进程<br />· 少一套端口与密码<br />· 少一处"容器起没起"的判断</p>
+        <p>代价也要写清楚：<strong>单写者串行</strong>，写入必须短事务；原生模块要跟着 Node 版本重编。</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  var sb = document.getElementById('statebar');
+  function apply(st) {
+    document.body.dataset.state = st;
+    document.getElementById('slugErr').classList.toggle('show', st === 'error');
+    document.getElementById('edHead').textContent = st === 'empty' ? '新建文章' : '编辑文章';
+    document.getElementById('edPill').textContent = '草稿';
+    if (st === 'empty') {
+      document.getElementById('title').value = '';
+      document.getElementById('slug').value = '';
+      document.getElementById('body').value = '';
+      document.querySelector('.preview .prose').innerHTML = '<p style="color:var(--muted);font-family:var(--sans);font-size:13px">左侧输入 Markdown，这里实时预览。预览走服务端同一渲染管线。</p>';
+    }
+    if (st === 'ok' && !document.getElementById('title').value) { location.reload(); }
+  }
+  sb.addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    if (btn.hasAttribute('data-theme-toggle')) {
+      var on = btn.getAttribute('aria-pressed') === 'true';
+      document.documentElement.dataset.theme = on ? 'light' : 'dark';
+      btn.setAttribute('aria-pressed', String(!on)); return;
+    }
+    apply(btn.dataset.set);
+    sb.querySelectorAll('button[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+  });
+</script>
+</body>
+</html>

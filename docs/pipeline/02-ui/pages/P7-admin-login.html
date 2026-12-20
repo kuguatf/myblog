@@ -1,0 +1,160 @@
+<!doctype html>
+<!--
+  界面稿 P7 · 后台登录
+  对应需求：P7 / US8（US8-AC2）
+  依赖接口：POST /api/auth/login
+  四态：输入中(成功侧) / 空输入校验 / 提交中 / 401 错误
+  确认状态：待闸门 3
+-->
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P7 · 登录 · myblog</title>
+<style>
+  :root{
+    --paper:#F7F3EC; --panel:#FFFDF9; --ink:#161310; --muted:#6E6459; --line:#E0D8CB;
+    --accent:#B33A26; --danger:#B3261E;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace;
+  }
+  [data-theme="dark"]{ --paper:#131110; --panel:#1A1715; --ink:#F1EAE0; --muted:#9C9186; --line:#2C2723; --accent:#E2705A; --danger:#F08070; }
+  *{box-sizing:border-box} html,body{margin:0;height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+  .statebar{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;padding:8px 20px;background:#0B0A09;color:#fff;font-size:12px;border-bottom:1px solid #221E1A}
+  .statebar button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#2A2420;color:#fff}
+  .statebar button[aria-pressed="true"]{background:var(--accent)}
+  .stage{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:0}
+  .left{position:relative;overflow:hidden;background:radial-gradient(120% 100% at 30% 20%,#4A3A2E,#221B16 60%,#14100E);display:flex;align-items:flex-end;padding:48px}
+  .left::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 64px)}
+  .left .txt{position:relative;z-index:2;color:#FBF6EE}
+  .left .k{font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.62;margin-bottom:16px}
+  .left h1{font-family:var(--serif);font-size:44px;line-height:1.12;margin:0 0 14px;font-weight:400;letter-spacing:-.02em}
+  .left p{font-size:13.5px;line-height:1.8;color:rgba(251,246,238,.72);margin:0;max-width:34ch}
+  .right{display:flex;align-items:center;justify-content:center;padding:48px}
+  .card{width:100%;max-width:380px}
+  .card .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:34px}
+  .brand{font-family:var(--serif);font-size:20px;color:var(--ink)}
+  .brand span{color:var(--accent)}
+  .brand a{color:var(--muted);font-size:12px;font-family:var(--sans);margin-left:10px}
+  .card h2{font-family:var(--serif);font-size:32px;margin:0 0 8px;font-weight:400;letter-spacing:-.01em}
+  .card .sub{color:var(--muted);font-size:13px;margin:0 0 30px;line-height:1.7}
+  .field{margin-bottom:18px}
+  .field label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .inputwrap{position:relative;display:flex;align-items:center}
+  .field input{width:100%;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:2px;padding:12px 14px;font-size:14px;font-family:var(--sans);outline:none}
+  .field input:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(179,58,38,.14)}
+  .field input::placeholder{color:var(--muted);opacity:.6}
+  .eye{position:absolute;right:10px;background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;padding:6px}
+  .err{color:var(--danger);font-size:12.5px;margin:2px 0 0;min-height:18px}
+  .field.invalid input{border-color:var(--danger)}
+  .submit{width:100%;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:2px;padding:13px;font-size:14px;cursor:pointer;letter-spacing:.04em;margin-top:8px}
+  .submit:hover{opacity:.9}
+  .submit[disabled]{opacity:.5;cursor:default}
+  .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:18px;font-size:11.5px;color:var(--muted);line-height:1.8}
+  .foot code{font-family:var(--mono);font-size:11px;color:var(--accent)}
+  .alert{border:1px solid var(--danger);color:var(--danger);background:rgba(179,38,30,.06);padding:11px 13px;border-radius:2px;font-size:12.5px;margin-bottom:18px;display:flex;gap:8px;align-items:flex-start;line-height:1.6}
+  [data-state] .only-empty,[data-state] .only-loading,[data-state] .only-error,[data-state] .only-ok{display:none}
+  [data-state="empty"] .only-empty{display:block}
+  [data-state="loading"] .only-loading{display:block}
+  [data-state="error"] .only-error{display:block}
+  [data-state="ok"] .only-ok{display:block}
+  .spinner{display:inline-block;width:12px;height:12px;border:1.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:8px;vertical-align:-1px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:860px){ .stage{grid-template-columns:1fr} .left{display:none} }
+</style>
+</head>
+<body>
+
+<div class="statebar" id="statebar">
+  <span>界面状态预览</span>
+  <button data-set="ok" aria-pressed="true">输入中</button>
+  <button data-set="empty" aria-pressed="false">空输入</button>
+  <button data-set="loading" aria-pressed="false">提交中</button>
+  <button data-set="error" aria-pressed="false">401 失败</button>
+  <button data-theme-toggle aria-pressed="true">亮色</button>
+</div>
+
+<div class="stage">
+  <aside class="left">
+    <div class="txt">
+      <div class="k">Admin · 仅限站长</div>
+      <h1>这里没有开放注册，<br />只有一把钥匙。</h1>
+      <p>登录后可写稿、传图、改状态。会话保存在 httpOnly Cookie 里，7 天有效。</p>
+    </div>
+  </aside>
+
+  <main class="right" id="screen" data-state="ok">
+    <div class="card">
+      <div class="top">
+        <div class="brand">fang<span>·</span>notes <a href="#">← 返回站点</a></div>
+      </div>
+      <h2>登录</h2>
+      <p class="sub">用管理员账号进入后台。</p>
+
+      <div class="only-error">
+        <div class="alert"><span>⚠</span><span>账号或密码不正确。已连续失败 1 次，输入内容已清空密码字段。</span></div>
+      </div>
+
+      <form onsubmit="return false">
+        <div class="field">
+          <label for="u">账号</label>
+          <div class="inputwrap"><input id="u" name="username" value="fang" placeholder="管理员账号" autocomplete="username" /></div>
+          <p class="err"></p>
+        </div>
+
+        <div class="field">
+          <label for="p">密码</label>
+          <div class="inputwrap">
+            <input id="p" name="password" type="password" value="············" placeholder="密码" autocomplete="current-password" />
+            <button class="eye" type="button" aria-label="显示密码">显示</button>
+          </div>
+          <p class="err"></p>
+        </div>
+
+        <div class="only-empty">
+          <div class="field invalid" style="margin-bottom:0">
+            <p class="err" style="margin-bottom:10px">请输入账号与密码后再登录。</p>
+          </div>
+        </div>
+
+        <div class="only-ok">
+          <button class="submit" type="submit">登录</button>
+        </div>
+
+        <div class="only-empty">
+          <button class="submit" type="submit">登录</button>
+        </div>
+
+        <div class="only-error">
+          <button class="submit" type="submit">重新登录</button>
+        </div>
+
+        <div class="only-loading">
+          <button class="submit" type="submit" disabled><span class="spinner"></span>验证中…</button>
+        </div>
+      </form>
+
+      <div class="foot">
+        账号与密码哈希来自 <code>ADMIN_USER</code> / <code>ADMIN_PASSWORD_HASH</code>。忘记密码需在服务器上重新生成哈希并重启进程。
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  document.getElementById('statebar').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    if (btn.hasAttribute('data-theme-toggle')) {
+      var dark = document.documentElement.dataset.theme === 'dark';
+      document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+      btn.setAttribute('aria-pressed', String(dark));
+      return;
+    }
+    document.getElementById('screen').dataset.state = btn.dataset.set;
+    this.querySelectorAll('button[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+  });
+</script>
+</body>
+</html>

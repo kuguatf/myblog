@@ -1,0 +1,28 @@
+# 依赖
+node_modules/
+.next/
+out/
+build/
+
+# 环境变量（4b 才创建）
+.env
+.env.local
+
+# 数据与上传（ADR-0006：运行期数据集中在 data/）
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/uploads/
+data/backups/
+data/test-*.db
+
+# 系统
+.DS_Store
+*.log
+npm-debug.log*
+tsconfig.tsbuildinfo
+
+# 运维产物
+logs/
+backups/
+data.broken-*

@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+  界面稿 P6 · 关于与友链
+  对应需求：P6 / US6（US6-AC1）
+  依赖接口：GET /about（纯静态，site.config.ts）
+  确认状态：待闸门 3
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P6 · 关于 · myblog</title>
+<style>
+  :root{
+    --paper:#F7F3EC; --panel:#FFFDF9; --ink:#161310; --muted:#6E6459; --line:#E0D8CB;
+    --accent:#B33A26; --danger:#B3261E;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace; --max:1180px;
+  }
+  [data-theme="dark"]{ --paper:#131110; --panel:#1A1715; --ink:#F1EAE0; --muted:#9C9186; --line:#2C2723; --accent:#E2705A; --danger:#F08070; }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .statebar{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;padding:8px 20px;background:#12100E;color:#fff;font-size:12px}
+  .statebar button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#332C26;color:#fff}
+  .statebar button[aria-pressed="true"]{background:var(--accent)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  header.site{position:sticky;top:33px;z-index:40;background:var(--paper);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;justify-content:space-between;height:74px}
+  .brand{font-family:var(--serif);font-size:25px}
+  .brand span{color:var(--accent)}
+  nav.mainnav{display:flex;gap:28px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  nav.mainnav a[aria-current]{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px}
+  .icon-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;font-size:13px}
+  .hero-about{display:grid;grid-template-columns:340px minmax(0,1fr);gap:60px;padding:70px 0 0;align-items:start}
+  .portrait{height:400px;border-radius:2px;background:radial-gradient(120% 100% at 28% 18%,#6B5140,#2E241C 58%,#1A1512);position:relative;overflow:hidden}
+  .portrait::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 1px,transparent 1px 12px)}
+  .portrait .cap{position:absolute;left:16px;bottom:14px;color:rgba(255,255,255,.55);font-size:11px;letter-spacing:.06em}
+  .kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+  h1{font-family:var(--serif);font-size:clamp(38px,4.6vw,58px);line-height:1.06;margin:0 0 20px;font-weight:400;letter-spacing:-.02em}
+  .bio{font-family:var(--serif);font-size:17px;line-height:1.95;color:var(--ink);max-width:60ch}
+  .bio p{margin:0 0 20px}
+  .bio p:first-child::first-letter{font-size:3.1em;float:left;line-height:.86;padding:6px 10px 0 0;color:var(--accent)}
+  .social{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;border-top:1px solid var(--line);padding-top:24px}
+  .social a{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-size:12.5px;color:var(--muted)}
+  .social a:hover{border-color:var(--ink);color:var(--ink)}
+  .social .k{font-family:var(--mono);font-size:11px;color:var(--accent)}
+  .friends{border-top:1px solid var(--ink);margin-top:70px;padding:44px 0 0}
+  .friends .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:26px}
+  .friends h2{font-family:var(--serif);font-size:30px;margin:0;font-weight:400}
+  .friends .head span{font-size:12px;color:var(--muted)}
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+  .fcard{background:var(--paper);padding:20px 22px}
+  .fcard:hover{background:var(--panel)}
+  .fcard strong{font-family:var(--serif);font-size:18px;font-weight:400;display:block;margin-bottom:6px}
+  .fcard p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.7}
+  .fcard .u{font-family:var(--mono);font-size:11px;color:var(--accent);margin-top:8px;display:block}
+  footer.site{border-top:1px solid var(--line);margin-top:70px;padding:40px 0 60px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  [data-state] .only-empty,[data-state] .only-loading,[data-state] .only-error,[data-state] .only-ok{display:none}
+  [data-state="empty"] .only-empty{display:block}
+  [data-state="loading"] .only-loading{display:block}
+  [data-state="error"] .only-error{display:block}
+  [data-state="ok"] .only-ok{display:block}
+  .sk{height:15px;border-radius:4px;background:linear-gradient(90deg,#EBE4D8,#DDD4C4,#EBE4D8);background-size:200% 100%;animation:sk 1.3s infinite;margin-bottom:14px}
+  [data-theme="dark"] .sk{background:linear-gradient(90deg,#241F1B,#2E2823,#241F1B);background-size:200% 100%}
+  @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .notice{border:1px dashed var(--line);padding:18px 20px;border-radius:4px;color:var(--muted);font-size:13px;margin-top:16px}
+  .alert{border:1px solid var(--danger);color:var(--danger);padding:14px 16px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin:30px 0}
+  .btn{display:inline-block;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:9px 18px;font-size:13px;border-radius:2px;cursor:pointer}
+  @media (max-width:900px){
+    nav.mainnav{display:none}
+    .hero-about{grid-template-columns:1fr;gap:32px;padding-top:44px}
+    .portrait{height:260px}
+  }
+</style>
+</head>
+<body>
+
+<div class="statebar" id="statebar">
+  <span>界面状态预览</span>
+  <button data-set="ok" aria-pressed="true">成功</button>
+  <button data-set="empty" aria-pressed="false">空（友链为空）</button>
+  <button data-set="loading" aria-pressed="false">加载</button>
+  <button data-set="error" aria-pressed="false">错误</button>
+  <button data-theme-toggle aria-pressed="false">暗色</button>
+</div>
+
+<header class="site">
+  <div class="wrap hd">
+    <a class="brand" href="#">fang<span>·</span>notes</a>
+    <nav class="mainnav"><a href="#">首页</a><a href="#">归档</a><a href="#">标签</a><a href="#" aria-current="page">关于</a></nav>
+    <div><button class="icon-btn" title="搜索">⌕</button> <button class="icon-btn" data-theme-toggle>◐</button></div>
+  </div>
+</header>
+
+<div class="wrap" id="screen" data-state="ok">
+
+  <div class="only-ok">
+    <div class="hero-about">
+      <div class="portrait"><span class="cap">贵阳 · 2026 年冬</span></div>
+      <div>
+        <div class="kicker">About</div>
+        <h1>写代码，也写清楚为什么这么写</h1>
+        <div class="bio">
+          <p>我是 fang，后端工程师，现居贵阳。日常和数据库、接口、部署脚本打交道，业余折腾家里那台 NAS 和一屋子自建服务。</p>
+          <p>这个站点是 2026 年冬天重建的第三个版本。前两版一次毁于硬盘、一次毁于"我想换个框架"。这次把内容存进一个 SQLite 文件，备份就是拷走它。</p>
+          <p>这里写的东西分两类：一类是踩过的坑，写下来是为了三个月后忘光细节的自己；另一类是做过的东西（作品集，见归档里的 <em>project</em> 标签），写下来是为了让它被找到。</p>
+        </div>
+        <div class="social">
+          <a href="#"><span class="k">gh</span> github.com/fang</a>
+          <a href="#"><span class="k">@</span> fang@example.com</a>
+          <a href="#"><span class="k">rss</span> /rss.xml</a>
+        </div>
+      </div>
+    </div>
+
+    <section class="friends">
+      <div class="head"><h2>友链</h2><span>6 个站点 · 长期有效</span></div>
+      <div class="fgrid">
+        <a class="fcard" href="#"><strong>阿岚的笔记本</strong><p>写 Rust 与编译器，偶尔更新，篇篇扎实。</p><span class="u">alan.dev</span></a>
+        <a class="fcard" href="#"><strong>半山</strong><p>摄影与随笔，和代码无关的那一半生活。</p><span class="u">banshan.photo</span></a>
+        <a class="fcard" href="#"><strong>碎纸机</strong><p>运维事故复盘合集，读起来很解压。</p><span class="u">shredder.io</span></a>
+        <a class="fcard" href="#"><strong>旧键盘</strong><p>硬件、机械键盘与自制固件。</p><span class="u">oldkeyboard.net</span></a>
+        <a class="fcard" href="#"><strong>夜航</strong><p>独立开发者的产品日志。</p><span class="u">nightflight.app</span></a>
+        <a class="fcard" href="#"><strong>灶台</strong><p>认真做饭的人写的认真食谱。</p><span class="u">zaotai.kitchen</span></a>
+      </div>
+    </section>
+  </div>
+
+  <div class="only-empty">
+    <div class="hero-about">
+      <div class="portrait"><span class="cap">贵阳 · 2026 年冬</span></div>
+      <div>
+        <div class="kicker">About</div>
+        <h1>写代码，也写清楚为什么这么写</h1>
+        <div class="bio">
+          <p>我是 fang，后端工程师，现居贵阳。日常和数据库、接口、部署脚本打交道。</p>
+          <p>这里写踩过的坑和做过的东西。</p>
+        </div>
+        <div class="notice">友链为空时不渲染该区块，也不留空白框（US6 的空态约定）。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="only-loading">
+    <div class="hero-about">
+      <div class="portrait" style="opacity:.45"></div>
+      <div>
+        <div class="sk" style="width:90px;height:11px"></div>
+        <div class="sk" style="width:86%;height:44px;margin:16px 0 12px"></div>
+        <div class="sk" style="width:60%;height:44px;margin-bottom:26px"></div>
+        <div class="sk" style="width:100%"></div><div class="sk" style="width:96%"></div><div class="sk" style="width:92%"></div><div class="sk" style="width:70%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="only-error">
+    <div class="alert"><span>页面内容读取失败（ERR_CONFIG）· site.config.ts 可能缺失字段</span><button class="btn">重试</button></div>
+  </div>
+
+</div>
+
+<footer class="site wrap">
+  <span>© 2026 fang · CC BY-NC-SA 4.0</span>
+  <span><a href="#">RSS</a> · <a href="#">GitHub</a></span>
+</footer>
+
+<script>
+  document.getElementById('statebar').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    if (btn.hasAttribute('data-theme-toggle')) {
+      var on = btn.getAttribute('aria-pressed') === 'true';
+      document.documentElement.dataset.theme = on ? 'light' : 'dark';
+      btn.setAttribute('aria-pressed', String(!on)); return;
+    }
+    document.getElementById('screen').dataset.state = btn.dataset.set;
+    this.querySelectorAll('button[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!doctype html>
+<!--
+  界面稿 P8 · 后台文章列表
+  对应需求：P8 / US8（US8-AC3）、US10（US10-AC1、AC2）
+  依赖接口：GET /api/posts、PATCH /api/posts/:id、DELETE /api/posts/:id
+  确认状态：待闸门 3
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P8 · 后台 · myblog</title>
+<style>
+  :root{
+    --paper:#F7F3EC; --panel:#FFFDF9; --ink:#161310; --muted:#6E6459; --line:#E0D8CB;
+    --accent:#B33A26; --danger:#B3261E; --ok:#3F6B4A; --warn:#8A6A1F;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace;
+  }
+  [data-theme="dark"]{ --paper:#131110; --panel:#1A1715; --ink:#F1EAE0; --muted:#9C9186; --line:#2C2723; --accent:#E2705A; --danger:#F08070; --ok:#7FB68C; --warn:#D6B45C; }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .statebar{position:sticky;top:0;z-index:60;display:flex;gap:8px;align-items:center;padding:8px 20px;background:#0B0A09;color:#fff;font-size:12px}
+  .statebar button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#2A2420;color:#fff}
+  .statebar button[aria-pressed="true"]{background:var(--accent)}
+  .shell{display:grid;grid-template-columns:216px 1fr;min-height:calc(100vh - 33px)}
+  aside.side{border-right:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:26px;position:sticky;top:33px;height:calc(100vh - 33px)}
+  .brand{font-family:var(--serif);font-size:19px;padding-left:8px}
+  .brand span{color:var(--accent)}
+  .brand em{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-style:normal;margin-top:6px}
+  nav.snav{display:flex;flex-direction:column;gap:2px}
+  nav.snav a{padding:9px 10px;border-radius:2px;font-size:13.5px;color:var(--muted);display:flex;justify-content:space-between}
+  nav.snav a[aria-current]{background:rgba(179,58,38,.08);color:var(--ink);font-weight:600}
+  nav.snav a span{font-family:var(--mono);font-size:11px}
+  .side .spacer{flex:1}
+  .side .who{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;line-height:1.8}
+  main{padding:34px 38px 60px;min-width:0}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding-bottom:20px;border-bottom:1px solid var(--ink)}
+  .top h1{font-family:var(--serif);font-size:36px;margin:0;font-weight:400;letter-spacing:-.01em}
+  .top .cnt{font-size:12px;color:var(--muted);margin-top:6px}
+  .btn{display:inline-block;border:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 16px;font-size:13px;border-radius:2px;cursor:pointer;white-space:nowrap}
+  .btn:hover{border-color:var(--ink)}
+  .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .btn.danger{color:var(--danger);border-color:var(--line)}
+  .btn.sm{padding:5px 11px;font-size:12px}
+  .tabs{display:flex;gap:22px;padding:22px 0 0;font-size:13px;color:var(--muted)}
+  .tabs a{padding-bottom:8px;border-bottom:2px solid transparent}
+  .tabs a[aria-current]{color:var(--ink);border-bottom-color:var(--accent)}
+  .tabs a span{font-family:var(--mono);font-size:11px;margin-left:4px}
+  table{width:100%;border-collapse:collapse;margin-top:14px}
+  th{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:600;padding:12px 10px;border-bottom:1px solid var(--line)}
+  td{padding:16px 10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+  td.title{font-family:var(--serif);font-size:18px;line-height:1.4}
+  td.title a:hover{color:var(--accent)}
+  td.title .slug{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px}
+  .pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid currentColor;letter-spacing:.02em}
+  .pill.pub{color:var(--ok)}
+  .pill.draft{color:var(--warn)}
+  td.tags .chip{display:inline-block;font-size:11px;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:1px 8px;margin-right:4px}
+  td.time{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+  td.ops{text-align:right;white-space:nowrap}
+  td.ops button{margin-left:4px}
+  .pager{display:flex;justify-content:space-between;align-items:center;padding:22px 0;font-size:12px;color:var(--muted)}
+  .empty{padding:90px 20px;text-align:center}
+  .empty h3{font-family:var(--serif);font-size:28px;margin:0 0 10px;font-weight:400}
+  .empty p{color:var(--muted);margin:0 0 22px;font-size:13.5px}
+  .sk{height:14px;border-radius:4px;background:linear-gradient(90deg,#EBE4D8,#DDD4C4,#EBE4D8);background-size:200% 100%;animation:sk 1.3s infinite;margin-bottom:12px}
+  [data-theme="dark"] .sk{background:linear-gradient(90deg,#241F1B,#2E2823,#241F1B);background-size:200% 100%}
+  @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .skrow{display:grid;grid-template-columns:1fr 80px 90px 120px;gap:20px;padding:18px 10px;border-bottom:1px solid var(--line);align-items:center}
+  .alert{border:1px solid var(--danger);color:var(--danger);padding:14px 16px;border-radius:2px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin:22px 0}
+  .toast{position:fixed;right:26px;bottom:26px;background:var(--ink);color:var(--paper);padding:12px 18px;border-radius:2px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+  [data-state] .only-empty,[data-state] .only-loading,[data-state] .only-error,[data-state] .only-ok{display:none}
+  [data-state="empty"] .only-empty{display:block}
+  [data-state="loading"] .only-loading{display:block}
+  [data-state="error"] .only-error{display:block}
+  [data-state="ok"] .only-ok{display:block}
+  [data-state="error"] .only-ok{display:none}
+  @media (max-width:900px){
+    .shell{grid-template-columns:1fr}
+    aside.side{position:static;height:auto;flex-direction:row;align-items:center;gap:14px;padding:12px 16px;border-right:0;border-bottom:1px solid var(--line)}
+    .side .spacer,.side .who{display:none}
+    main{padding:20px 16px 50px}
+    table{display:none}
+    td.title{font-size:16px}
+  }
+</style>
+</head>
+<body>
+
+<div class="statebar" id="statebar">
+  <span>界面状态预览</span>
+  <button data-set="ok" aria-pressed="true">成功</button>
+  <button data-set="empty" aria-pressed="false">空站</button>
+  <button data-set="loading" aria-pressed="false">加载</button>
+  <button data-set="error" aria-pressed="false">401 过期</button>
+  <button data-theme-toggle aria-pressed="false">暗色</button>
+</div>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand">fang<span>·</span>notes<em>后台</em></div>
+    <nav class="snav">
+      <a href="#" aria-current="page">文章 <span>12</span></a>
+      <a href="#">新建文章</a>
+      <a href="#">查看站点 ↗</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="who">已登录：fang<br /><a href="#" style="color:var(--accent)">退出登录</a></div>
+  </aside>
+
+  <main id="screen" data-state="ok">
+    <div class="top">
+      <div>
+        <h1>文章</h1>
+        <div class="cnt">共 12 篇 · 已发布 9 · 草稿 3</div>
+      </div>
+      <a class="btn primary" href="#">+ 新建文章</a>
+    </div>
+
+    <div class="tabs">
+      <a href="#" aria-current="page">全部 <span>12</span></a>
+      <a href="#">已发布 <span>9</span></a>
+      <a href="#">草稿 <span>3</span></a>
+    </div>
+
+    <div class="only-ok">
+      <table>
+        <thead><tr><th style="width:46%">标题</th><th>状态</th><th>标签</th><th>更新时间</th><th style="text-align:right">操作</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="title"><a href="#">用 SQLite 的 WAL 模式把博客读延迟压到 3ms</a><span class="slug">/posts/sqlite-wal</span></td>
+            <td><span class="pill pub">已发布</span></td>
+            <td class="tags"><span class="chip">sqlite</span><span class="chip">性能</span></td>
+            <td class="time">2026-12-19 09:12</td>
+            <td class="ops"><button class="btn sm">编辑</button><button class="btn sm">转草稿</button><button class="btn sm danger">删除</button></td>
+          </tr>
+          <tr>
+            <td class="title"><a href="#">Next.js 16 App Router 里，RSC 到底该读哪儿的数据</a><span class="slug">/posts/rsc-data-boundary</span></td>
+            <td><span class="pill pub">已发布</span></td>
+            <td class="tags"><span class="chip">nextjs</span><span class="chip">架构</span></td>
+            <td class="time">2026-12-16 21:40</td>
+            <td class="ops"><button class="btn sm">编辑</button><button class="btn sm">转草稿</button><button class="btn sm danger">删除</button></td>
+          </tr>
+          <tr>
+            <td class="title"><a href="#">Markdown 渲染管线的三个坑：sanitize、Shiki 和中文锚点</a><span class="slug">/posts/markdown-pitfalls</span></td>
+            <td><span class="pill pub">已发布</span></td>
+            <td class="tags"><span class="chip">markdown</span><span class="chip">前端</span></td>
+            <td class="time">2026-12-11 15:03</td>
+            <td class="ops"><button class="btn sm">编辑</button><button class="btn sm">转草稿</button><button class="btn sm danger">删除</button></td>
+          </tr>
+          <tr>
+            <td class="title"><a href="#">为什么我把 Postgres 换回了 SQLite</a><span class="slug">/posts/why-sqlite-again</span></td>
+            <td><span class="pill draft">草稿</span></td>
+            <td class="tags"><span class="chip">sqlite</span><span class="chip">架构</span></td>
+            <td class="time">2026-12-20 18:22</td>
+            <td class="ops"><button class="btn sm">编辑</button><button class="btn sm">发布</button><button class="btn sm danger">删除</button></td>
+          </tr>
+          <tr>
+            <td class="title"><a href="#">给家庭网络做一次体检：从 DNS 到 VLAN</a><span class="slug">/posts/home-network-audit</span></td>
+            <td><span class="pill draft">草稿</span></td>
+            <td class="tags"><span class="chip">nas</span><span class="chip">运维</span></td>
+            <td class="time">2026-12-18 11:07</td>
+            <td class="ops"><button class="btn sm">编辑</button><button class="btn sm">发布</button><button class="btn sm danger">删除</button></td>
+          </tr>
+          <tr>
+            <td class="title"><a href="#">（未命名草稿）</a><span class="slug">/posts/untitled-3</span></td>
+            <td><span class="pill draft">草稿</span></td>
+            <td class="tags">—</td>
+            <td class="time">2026-12-20 20:41</td>
+            <td class="ops"><button class="btn sm">编辑</button><button class="btn sm">发布</button><button class="btn sm danger">删除</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pager"><span>第 1 / 2 页</span><span><a href="#">下一页 →</a></span></div>
+    </div>
+
+    <div class="only-empty">
+      <div class="empty">
+        <h3>还没有文章</h3>
+        <p>站点是空的。写下第一篇，它会立刻出现在首页。</p>
+        <a class="btn primary" href="#">写第一篇</a>
+      </div>
+    </div>
+
+    <div class="only-loading">
+      <div style="padding-top:20px">
+        <div class="skrow"><div><div class="sk" style="width:72%;height:18px"></div><div class="sk" style="width:34%;height:10px"></div></div><div class="sk" style="width:52px"></div><div class="sk" style="width:64px"></div><div class="sk" style="width:96px"></div></div>
+        <div class="skrow"><div><div class="sk" style="width:64%;height:18px"></div><div class="sk" style="width:30%;height:10px"></div></div><div class="sk" style="width:52px"></div><div class="sk" style="width:58px"></div><div class="sk" style="width:96px"></div></div>
+        <div class="skrow"><div><div class="sk" style="width:78%;height:18px"></div><div class="sk" style="width:38%;height:10px"></div></div><div class="sk" style="width:52px"></div><div class="sk" style="width:70px"></div><div class="sk" style="width:96px"></div></div>
+        <div class="skrow"><div><div class="sk" style="width:56%;height:18px"></div><div class="sk" style="width:26%;height:10px"></div></div><div class="sk" style="width:52px"></div><div class="sk" style="width:50px"></div><div class="sk" style="width:96px"></div></div>
+      </div>
+    </div>
+
+    <div class="only-error">
+      <div class="alert"><span>会话已过期（401）· 正在跳转登录页…</span><button class="btn">手动跳转</button></div>
+      <p style="font-size:12.5px;color:var(--muted)">未登录时访问 <code>/admin</code> 一律 302 到 <code>/admin/login</code>，页面不会渲染任何文章内容。</p>
+    </div>
+
+    <div class="toast" id="toast">已保存</div>
+  </main>
+</div>
+
+<script>
+  var sb = document.getElementById('statebar');
+  sb.addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    if (btn.hasAttribute('data-theme-toggle')) {
+      var on = btn.getAttribute('aria-pressed') === 'true';
+      document.documentElement.dataset.theme = on ? 'light' : 'dark';
+      btn.setAttribute('aria-pressed', String(!on)); return;
+    }
+    document.getElementById('screen').dataset.state = btn.dataset.set;
+    sb.querySelectorAll('button[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('td.ops button'); if (!b) return;
+    var t = document.getElementById('toast');
+    t.textContent = b.textContent.trim() === '删除' ? '已删除（二次确认后执行）' : '状态已更新';
+    t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 1600);
+  });
+</script>
+</body>
+</html>

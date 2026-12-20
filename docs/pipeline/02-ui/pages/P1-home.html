@@ -1,0 +1,284 @@
+<!doctype html>
+<!--
+  界面稿 P1 · 首页
+  对应需求：P1 / US1（US1-AC1、US1-AC2）
+  依赖接口：GET /（内部 posts.listPublished + tags.top）
+  版式决策：全宽主视觉图 + 大标题压图 + 下方不对称双栏（左文流 / 右窄栏）
+  确认状态：待闸门 3
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P1 · 首页 · myblog</title>
+<style>
+  :root{
+    --paper:#F7F3EC; --panel:#FFFDF9; --ink:#161310; --muted:#6E6459; --line:#E0D8CB;
+    --accent:#B33A26; --danger:#B3261E;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace;
+    --max:1180px;
+  }
+  [data-theme="dark"]{ --paper:#131110; --panel:#1A1715; --ink:#F1EAE0; --muted:#9C9186; --line:#2C2723; --accent:#E2705A; --danger:#F08070; }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .statebar{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;padding:8px 20px;background:#12100E;color:#fff;font-size:12px}
+  .statebar button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#332C26;color:#fff}
+  .statebar button[aria-pressed="true"]{background:var(--accent)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+  header.site{position:sticky;top:33px;z-index:40;background:var(--paper);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;justify-content:space-between;height:74px}
+  .brand{font-family:var(--serif);font-size:25px;letter-spacing:.01em}
+  .brand span{color:var(--accent)}
+  nav.mainnav{display:flex;gap:28px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  nav.mainnav a[aria-current]{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px}
+  .hd-actions{display:flex;gap:10px;align-items:center}
+  .icon-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;font-size:13px}
+  .hero{position:relative;min-height:520px;display:flex;align-items:flex-end;overflow:hidden;border-bottom:1px solid var(--line)}
+  .hero .art{position:absolute;inset:0;background:radial-gradient(120% 95% at 22% 8%,#5A4737 0%,#2A211A 52%,#17120F 100%)}
+  .hero .art::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;right:-90px;top:-120px;border:1px solid rgba(255,255,255,.16)}
+  .hero .art::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,8,7,.10) 0%,rgba(10,8,7,.55) 55%,rgba(10,8,7,.86) 100%)}
+  .hero .inner{position:relative;z-index:2;width:100%;padding:72px 0 56px;color:#FBF6EE}
+  .kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:rgba(251,246,238,.72);margin-bottom:22px}
+  .hero h1{font-family:var(--serif);font-size:clamp(38px,6.2vw,76px);line-height:1.02;letter-spacing:-.02em;margin:0 0 20px;max-width:19ch;font-weight:400}
+  .hero p{font-size:16.5px;line-height:1.7;color:rgba(251,246,238,.82);max-width:46ch;margin:0 0 26px}
+  .hero .byline{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:rgba(251,246,238,.62);display:flex;gap:18px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:60px;padding:64px 0 0}
+  .sect-label{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--ink);padding-bottom:12px;margin-bottom:8px}
+  .sect-label h2{font-family:var(--sans);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin:0;font-weight:600}
+  .sect-label a{font-size:12px;color:var(--muted)}
+  article.post{padding:32px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:96px minmax(0,1fr);gap:28px}
+  article.post .date{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding-top:8px}
+  article.post h3{font-family:var(--serif);font-size:31px;line-height:1.16;margin:0 0 10px;letter-spacing:-.01em;font-weight:400}
+  article.post h3:hover{color:var(--accent)}
+  article.post p{margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.75;max-width:64ch}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:11.5px;color:var(--muted);margin:0 6px 6px 0}
+  .chip:hover{border-color:var(--ink);color:var(--ink)}
+  .rail section{margin-bottom:44px}
+  .rail h3{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line);font-weight:600}
+  .author{display:flex;gap:14px;align-items:flex-start}
+  .avatar{width:62px;height:62px;border-radius:50%;flex:0 0 62px;background:radial-gradient(circle at 30% 28%,#C77B5C,#7A3E2C 70%)}
+  .author strong{font-family:var(--serif);font-size:18px;display:block;margin-bottom:4px;font-weight:400}
+  .author p{margin:0;font-size:13px;line-height:1.7;color:var(--muted)}
+  .rss-box{border:1px solid var(--line);padding:16px;border-radius:4px;font-size:13px;color:var(--muted);line-height:1.7}
+  .rss-box a{color:var(--accent);font-family:var(--mono);font-size:12px}
+  footer.site{border-top:1px solid var(--line);margin-top:72px;padding:52px 0 60px}
+  .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:44px;font-size:13px;color:var(--muted);line-height:1.85}
+  .foot-grid h4{font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin:0 0 14px;color:var(--ink);font-weight:600}
+  /* 四态 */
+  [data-state] .only-empty,[data-state] .only-loading,[data-state] .only-error,[data-state] .only-ok{display:none}
+  [data-state="empty"] .only-empty{display:block}
+  [data-state="loading"] .only-loading{display:block}
+  [data-state="error"] .only-error{display:block}
+  [data-state="ok"] .only-ok{display:block}
+  .empty{padding:72px 24px;text-align:center;border:1px dashed var(--line);border-radius:4px}
+  .empty h3{font-family:var(--serif);font-size:26px;margin:0 0 10px;font-weight:400}
+  .empty p{color:var(--muted);margin:0 0 20px;font-size:14px}
+  .btn{display:inline-block;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:10px 20px;font-size:13px;border-radius:2px;cursor:pointer;letter-spacing:.04em}
+  .btn.primary{background:var(--ink);color:var(--paper)}
+  .sk{height:14px;border-radius:4px;background:linear-gradient(90deg,#EBE4D8,#DDD4C4,#EBE4D8);background-size:200% 100%;animation:sk 1.3s infinite}
+  [data-theme="dark"] .sk{background:linear-gradient(90deg,#241F1B,#2E2823,#241F1B);background-size:200% 100%}
+  .sk.t{height:30px;margin:34px 0 12px}
+  @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .alert{border:1px solid var(--danger);color:var(--danger);padding:14px 16px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin:24px 0}
+  @media (max-width:900px){
+    .grid{grid-template-columns:1fr;gap:0}
+    article.post{grid-template-columns:1fr;gap:8px}
+    .hero{min-height:420px}
+    .foot-grid{grid-template-columns:1fr}
+    nav.mainnav{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="statebar" id="statebar">
+  <span>界面状态预览</span>
+  <button data-set="ok" aria-pressed="true">成功</button>
+  <button data-set="empty" aria-pressed="false">空</button>
+  <button data-set="loading" aria-pressed="false">加载</button>
+  <button data-set="error" aria-pressed="false">错误</button>
+  <button data-theme-toggle aria-pressed="false">暗色</button>
+</div>
+
+<header class="site">
+  <div class="wrap hd">
+    <a class="brand" href="#">fang<span>·</span>notes</a>
+    <nav class="mainnav">
+      <a href="#" aria-current="page">首页</a>
+      <a href="#">归档</a>
+      <a href="#">标签</a>
+      <a href="#">关于</a>
+    </nav>
+    <div class="hd-actions">
+      <button class="icon-btn" title="搜索">⌕</button>
+      <button class="icon-btn" data-theme-toggle title="切换主题">◐</button>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="art"></div>
+  <div class="inner wrap">
+    <div class="kicker">2026 年 12 月 · 技术笔记与作品</div>
+    <h1>把每一件做过的事，写成可复用的答案</h1>
+    <p>关于 SQLite、Next.js、自建服务与家用网络的记录。写给三个月后忘光细节的自己，也写给正好搜到这里的你。</p>
+    <div class="byline"><span>fang</span><span>共 37 篇</span><span>更新于 12-19</span></div>
+  </div>
+</section>
+
+<div class="wrap grid">
+  <main data-state="ok" id="screen">
+
+    <div class="only-ok">
+      <div class="sect-label"><h2>最新</h2><a href="#">查看全部 →</a></div>
+
+      <article class="post">
+        <div class="date">12 / 19</div>
+        <div>
+          <h3><a href="#">用 SQLite 的 WAL 模式把博客读延迟压到 3ms</a></h3>
+          <p>默认的 rollback journal 在并发读时会锁住写入；换成 WAL 之后读写互不阻塞，顺带把备份策略也讲清楚——为什么 <code style="font-family:var(--mono);font-size:.88em;background:rgba(0,0,0,.06);padding:1px 4px;border-radius:3px">sqlite3 .backup</code> 比直接 cp 更安全。</p>
+          <div><a class="chip" href="#">sqlite</a><a class="chip" href="#">性能</a><a class="chip" href="#">自建</a></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="date">12 / 16</div>
+        <div>
+          <h3><a href="#">Next.js 16 App Router 里，RSC 到底该读哪儿的数据</a></h3>
+          <p>Server Component 直读数据库能省掉一次 fetch，但把 SQL 撒进页面迟早会失控。我的做法是页面只调 content 域的公开函数，边界靠 import 规则守住。</p>
+          <div><a class="chip" href="#">nextjs</a><a class="chip" href="#">架构</a></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="date">12 / 11</div>
+        <div>
+          <h3><a href="#">Markdown 渲染管线的三个坑：sanitize、Shiki 和中文锚点</a></h3>
+          <p>rehype-sanitize 默认会剥掉代码高亮的 class，中文标题生成的 id 在浏览器里跳不动。这篇是踩完一圈之后的完整配置。</p>
+          <div><a class="chip" href="#">markdown</a><a class="chip" href="#">前端</a></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="date">11 / 28</div>
+        <div>
+          <h3><a href="#">家里那台 NAS：从 Docker Compose 到单向备份</a></h3>
+          <p>十二个容器的编排文件、端口分配表，以及一次误删之后我加上的 rsync + 快照双保险。</p>
+          <div><a class="chip" href="#">nas</a><a class="chip" href="#">运维</a></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="date">11 / 20</div>
+        <div>
+          <h3><a href="#">Tailwind 4 的 CSS-first 配置，和网上教程不一样</a></h3>
+          <p>没有 tailwind.config.js 了，令牌写在 @theme 里。这篇记录我迁移时改掉的每一行配置。</p>
+          <div><a class="chip" href="#">tailwind</a><a class="chip" href="#">前端</a></div>
+        </div>
+      </article>
+
+      <article class="post">
+        <div class="date">11 / 09</div>
+        <div>
+          <h3><a href="#">一个人维护的博客，需要哪些自动化</a></h3>
+          <p>结论是很少：一条备份脚本、一个健康检查、一次部署后的 smoke。其余的自动化都是给自己找活干。</p>
+          <div><a class="chip" href="#">工程</a><a class="chip" href="#">运维</a></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="only-empty">
+      <div class="empty">
+        <h3>还没有文章</h3>
+        <p>站点已经跑起来了，但一篇都还没发布。去后台写第一篇吧。</p>
+        <a class="btn primary" href="#">进入后台写第一篇</a>
+      </div>
+    </div>
+
+    <div class="only-loading">
+      <div class="sect-label"><h2>最新</h2></div>
+      <div class="sk" style="width:34%;height:11px;margin:34px 0 14px"></div>
+      <div class="sk t"></div><div class="sk" style="width:88%"></div><div class="sk" style="width:64%;margin-top:10px"></div>
+      <div class="sk" style="width:34%;height:11px;margin:46px 0 14px"></div>
+      <div class="sk t"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:58%;margin-top:10px"></div>
+      <div class="sk" style="width:34%;height:11px;margin:46px 0 14px"></div>
+      <div class="sk t"></div><div class="sk" style="width:84%"></div>
+    </div>
+
+    <div class="only-error">
+      <div class="alert"><span>内容加载失败（ERR_DB_READ）· 首屏与导航仍可用</span><button class="btn">重试</button></div>
+      <p style="color:var(--muted);font-size:13px">如果持续失败，检查 <code>data/blog.db</code> 是否存在且进程有读权限。</p>
+    </div>
+
+  </main>
+
+  <aside class="rail">
+    <section>
+      <h3>关于作者</h3>
+      <div class="author">
+        <div class="avatar"></div>
+        <div>
+          <strong>fang</strong>
+          <p>后端偏工程，爱折腾自建服务。现居贵阳，写 SQLite、Next.js 与家里那台 NAS。</p>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h3>标签</h3>
+      <div>
+        <a class="chip" href="#">sqlite 8</a><a class="chip" href="#">nextjs 6</a>
+        <a class="chip" href="#">运维 11</a><a class="chip" href="#">nas 5</a>
+        <a class="chip" href="#">markdown 3</a><a class="chip" href="#">性能 4</a>
+        <a class="chip" href="#">架构 7</a><a class="chip" href="#">前端 9</a>
+      </div>
+    </section>
+    <section>
+      <h3>订阅</h3>
+      <div class="rss-box">
+        用任意 RSS 阅读器订阅，更新后自动收到。<br />
+        <a href="#">/rss.xml</a>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<footer class="site">
+  <div class="wrap foot-grid">
+    <div>
+      <h4>fang·notes</h4>
+      <p>技术笔记与作品集。除特别注明，文章采用 CC BY-NC-SA 4.0 许可。</p>
+      <p style="margin-top:14px">© 2026 fang</p>
+    </div>
+    <div>
+      <h4>浏览</h4>
+      <p><a href="#">归档</a><br /><a href="#">标签</a><br /><a href="#">搜索</a></p>
+    </div>
+    <div>
+      <h4>联系</h4>
+      <p><a href="#">GitHub</a><br /><a href="#">Email</a><br /><a href="#">RSS</a></p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('statebar').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    if (btn.hasAttribute('data-theme-toggle')) {
+      var on = btn.getAttribute('aria-pressed') === 'true';
+      document.documentElement.dataset.theme = on ? 'light' : 'dark';
+      btn.setAttribute('aria-pressed', String(!on));
+      btn.textContent = on ? '暗色' : '亮色';
+      return;
+    }
+    document.getElementById('screen').dataset.state = btn.dataset.set;
+    this.querySelectorAll('button[data-set]').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+  });
+</script>
+</body>
+</html>

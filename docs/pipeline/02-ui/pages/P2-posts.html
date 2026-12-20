@@ -1,0 +1,203 @@
+<!doctype html>
+<!--
+  界面稿 P2 · 归档列表
+  对应需求：P2 / US2（US2-AC1、US2-AC2、US2-AC3）
+  依赖接口：GET /posts?tag=&year=&month=&page=
+  确认状态：待闸门 3
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P2 · 归档 · myblog</title>
+<style>
+  :root{
+    --paper:#F7F3EC; --panel:#FFFDF9; --ink:#161310; --muted:#6E6459; --line:#E0D8CB;
+    --accent:#B33A26; --danger:#B3261E;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    --mono:"SF Mono",Menlo,Consolas,monospace; --max:1180px;
+  }
+  [data-theme="dark"]{ --paper:#131110; --panel:#1A1715; --ink:#F1EAE0; --muted:#9C9186; --line:#2C2723; --accent:#E2705A; --danger:#F08070; }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .statebar{position:sticky;top:0;z-index:50;display:flex;gap:8px;align-items:center;padding:8px 20px;background:#12100E;color:#fff;font-size:12px}
+  .statebar button{all:unset;cursor:pointer;padding:3px 12px;border-radius:999px;background:#332C26;color:#fff}
+  .statebar button[aria-pressed="true"]{background:var(--accent)}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+  header.site{position:sticky;top:33px;z-index:40;background:var(--paper);border-bottom:1px solid var(--line)}
+  .hd{display:flex;align-items:center;justify-content:space-between;height:74px}
+  .brand{font-family:var(--serif);font-size:25px}
+  .brand span{color:var(--accent)}
+  nav.mainnav{display:flex;gap:28px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  nav.mainnav a[aria-current]{color:var(--ink);border-bottom:1px solid var(--ink);padding-bottom:2px}
+  .icon-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer;font-size:13px}
+  .page-head{padding:64px 0 0}
+  .page-head .kicker{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+  .page-head h1{font-family:var(--serif);font-size:clamp(38px,5vw,62px);line-height:1.05;margin:0 0 16px;font-weight:400;letter-spacing:-.02em}
+  .page-head p{color:var(--muted);font-size:15px;line-height:1.75;max-width:60ch;margin:0}
+  .filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:30px 0 22px;border-bottom:1px solid var(--ink);margin-bottom:8px}
+  .filters .lab{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+  .chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted);cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .filters select{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:2px;padding:6px 10px;font-size:12.5px;font-family:var(--sans)}
+  .filters .clear{margin-left:auto;font-size:12px;color:var(--accent)}
+  .year{display:flex;align-items:baseline;gap:18px;padding:38px 0 10px}
+  .year h2{font-family:var(--serif);font-size:30px;margin:0;font-weight:400}
+  .year span{font-size:11px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+  ul.archive{list-style:none;margin:0;padding:0}
+  ul.archive li{border-bottom:1px solid var(--line)}
+  ul.archive a{display:grid;grid-template-columns:118px minmax(0,1fr) 132px;gap:20px;align-items:baseline;padding:18px 0}
+  ul.archive a:hover h3{color:var(--accent)}
+  .adate{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.04em}
+  ul.archive h3{font-family:var(--serif);font-size:21px;line-height:1.35;margin:0;font-weight:400}
+  .ameta{font-size:11.5px;color:var(--muted);text-align:right}
+  .ameta em{font-style:normal;display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-left:6px}
+  .pager{display:flex;justify-content:space-between;align-items:center;padding:36px 0 8px;font-size:13px;color:var(--muted)}
+  .pager .nums{display:flex;gap:6px}
+  .pager .nums a,.pager .nums span{border:1px solid var(--line);min-width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:2px;padding:0 8px}
+  .pager .nums [aria-current]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  footer.site{border-top:1px solid var(--line);margin-top:72px;padding:44px 0 60px;font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  [data-state] .only-empty,[data-state] .only-loading,[data-state] .only-error,[data-state] .only-ok{display:none}
+  [data-state="empty"] .only-empty{display:block}
+  [data-state="loading"] .only-loading{display:block}
+  [data-state="error"] .only-error{display:block}
+  [data-state="ok"] .only-ok{display:block}
+  .empty{padding:80px 24px;text-align:center;border:1px dashed var(--line);border-radius:4px;margin:28px 0}
+  .empty h3{font-family:var(--serif);font-size:26px;margin:0 0 10px;font-weight:400}
+  .empty p{color:var(--muted);margin:0 0 20px;font-size:14px}
+  .btn{display:inline-block;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:10px 20px;font-size:13px;border-radius:2px;cursor:pointer}
+  .btn.primary{background:var(--ink);color:var(--paper)}
+  .sk{height:14px;border-radius:4px;background:linear-gradient(90deg,#EBE4D8,#DDD4C4,#EBE4D8);background-size:200% 100%;animation:sk 1.3s infinite}
+  [data-theme="dark"] .sk{background:linear-gradient(90deg,#241F1B,#2E2823,#241F1B);background-size:200% 100%}
+  @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .sk-row{display:grid;grid-template-columns:118px 1fr;gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
+  .alert{border:1px solid var(--danger);color:var(--danger);padding:14px 16px;border-radius:4px;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;margin:24px 0}
+  @media (max-width:900px){
+    nav.mainnav{display:none}
+    ul.archive a{grid-template-columns:1fr;gap:6px}
+    .ameta{text-align:left}
+    .adate{font-size:11px}
+  }
+</style>
+</head>
+<body>
+
+<div class="statebar" id="statebar">
+  <span>界面状态预览</span>
+  <button data-set="ok" aria-pressed="true">成功</button>
+  <button data-set="empty" aria-pressed="false">空</button>
+  <button data-set="loading" aria-pressed="false">加载</button>
+  <button data-set="error" aria-pressed="false">错误</button>
+  <button data-theme-toggle aria-pressed="false">暗色</button>
+</div>
+
+<header class="site">
+  <div class="wrap hd">
+    <a class="brand" href="#">fang<span>·</span>notes</a>
+    <nav class="mainnav">
+      <a href="#">首页</a><a href="#" aria-current="page">归档</a><a href="#">标签</a><a href="#">关于</a>
+    </nav>
+    <div><button class="icon-btn" title="搜索">⌕</button> <button class="icon-btn" data-theme-toggle>◐</button></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="page-head">
+    <div class="kicker">Archive</div>
+    <h1>全部文章</h1>
+    <p>按时间倒序排列，共 37 篇。用标签或年份缩小范围。</p>
+  </div>
+
+  <div class="filters">
+    <span class="lab">标签</span>
+    <button class="chip" aria-pressed="false">全部</button>
+    <button class="chip" aria-pressed="true">sqlite</button>
+    <button class="chip" aria-pressed="false">nextjs</button>
+    <button class="chip" aria-pressed="false">运维</button>
+    <button class="chip" aria-pressed="false">nas</button>
+    <button class="chip" aria-pressed="false">性能</button>
+    <select aria-label="年份"><option>全部年份</option><option>2026</option><option>2025</option></select>
+    <select aria-label="月份"><option>全部月份</option><option>12 月</option><option>11 月</option></select>
+    <a class="clear" href="#">清除筛选 ×</a>
+  </div>
+
+  <div id="screen" data-state="ok">
+
+    <div class="only-ok">
+      <div class="year"><h2>2026</h2><span>28 篇</span></div>
+      <ul class="archive">
+        <li><a href="#"><span class="adate">12-19</span><h3>用 SQLite 的 WAL 模式把博客读延迟压到 3ms</h3><span class="ameta">6 分钟<em>sqlite</em></span></a></li>
+        <li><a href="#"><span class="adate">12-16</span><h3>Next.js 16 App Router 里，RSC 到底该读哪儿的数据</h3><span class="ameta">9 分钟<em>nextjs</em></span></a></li>
+        <li><a href="#"><span class="adate">12-11</span><h3>Markdown 渲染管线的三个坑：sanitize、Shiki 和中文锚点</h3><span class="ameta">11 分钟<em>前端</em></span></a></li>
+        <li><a href="#"><span class="adate">12-04</span><h3>为什么我把 Postgres 换回了 SQLite</h3><span class="ameta">7 分钟<em>sqlite</em></span></a></li>
+        <li><a href="#"><span class="adate">11-28</span><h3>家里那台 NAS：从 Docker Compose 到单向备份</h3><span class="ameta">14 分钟<em>nas</em></span></a></li>
+        <li><a href="#"><span class="adate">11-20</span><h3>Tailwind 4 的 CSS-first 配置，和网上教程不一样</h3><span class="ameta">5 分钟<em>前端</em></span></a></li>
+        <li><a href="#"><span class="adate">11-09</span><h3>一个人维护的博客，需要哪些自动化</h3><span class="ameta">6 分钟<em>运维</em></span></a></li>
+        <li><a href="#"><span class="adate">10-31</span><h3>bcrypt、jose 和一次会话设计的取舍</h3><span class="ameta">8 分钟<em>安全</em></span></a></li>
+        <li><a href="#"><span class="adate">10-22</span><h3>给家庭网络做一次体检：从 DNS 到 VLAN</h3><span class="ameta">15 分钟<em>nas</em></span></a></li>
+        <li><a href="#"><span class="adate">10-12</span><h3>用 node:test 打真实 HTTP 接缝，够不够</h3><span class="ameta">10 分钟<em>测试</em></span></a></li>
+      </ul>
+
+      <div class="year"><h2>2025</h2><span>9 篇</span></div>
+      <ul class="archive">
+        <li><a href="#"><span class="adate">12-30</span><h3>年终：这一年我删掉了七个自建服务</h3><span class="ameta">12 分钟<em>运维</em></span></a></li>
+        <li><a href="#"><span class="adate">11-14</span><h3>从零搭一个静态站，再把它推翻</h3><span class="ameta">9 分钟<em>前端</em></span></a></li>
+        <li><a href="#"><span class="adate">09-03</span><h3>SQLite 索引的三条经验</h3><span class="ameta">7 分钟<em>sqlite</em></span></a></li>
+      </ul>
+
+      <div class="pager">
+        <span>第 1 / 4 页 · 共 37 篇</span>
+        <div class="nums"><span aria-current="page">1</span><a href="#">2</a><a href="#">3</a><a href="#">4</a><a href="#">下一页 →</a></div>
+      </div>
+    </div>
+
+    <div class="only-empty">
+      <div class="empty">
+        <h3>该条件下没有文章</h3>
+        <p>标签「性能」+ 2025 年 3 月 的组合下没有任何文章。</p>
+        <a class="btn primary" href="#">清除全部筛选</a>
+      </div>
+    </div>
+
+    <div class="only-loading">
+      <div class="year"><h2>2026</h2></div>
+      <div class="sk-row"><div class="sk" style="width:56px"></div><div class="sk" style="width:72%;height:20px"></div></div>
+      <div class="sk-row"><div class="sk" style="width:56px"></div><div class="sk" style="width:84%;height:20px"></div></div>
+      <div class="sk-row"><div class="sk" style="width:56px"></div><div class="sk" style="width:63%;height:20px"></div></div>
+      <div class="sk-row"><div class="sk" style="width:56px"></div><div class="sk" style="width:78%;height:20px"></div></div>
+      <div class="sk-row"><div class="sk" style="width:56px"></div><div class="sk" style="width:56%;height:20px"></div></div>
+    </div>
+
+    <div class="only-error">
+      <div class="alert"><span>列表加载失败（ERR_QUERY_TIMEOUT）· 已保留上次结果</span><button class="btn">重试</button></div>
+      <ul class="archive">
+        <li><a href="#"><span class="adate">12-19</span><h3>用 SQLite 的 WAL 模式把博客读延迟压到 3ms</h3><span class="ameta">6 分钟<em>sqlite</em></span></a></li>
+        <li><a href="#"><span class="adate">12-16</span><h3>Next.js 16 App Router 里，RSC 到底该读哪儿的数据</h3><span class="ameta">9 分钟<em>nextjs</em></span></a></li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<footer class="site wrap">
+  <span>© 2026 fang · CC BY-NC-SA 4.0</span>
+  <span><a href="#">RSS</a> · <a href="#">GitHub</a> · <a href="#">返回顶部 ↑</a></span>
+</footer>
+
+<script>
+  document.getElementById('statebar').addEventListener('click', function (e) {
+    var btn = e.target.closest('button'); if (!btn) return;
+    if (btn.hasAttribute('data-theme-toggle')) {
+      var on = btn.getAttribute('aria-pressed') === 'true';
+      document.documentElement.dataset.theme = on ? 'light' : 'dark';
+      btn.setAttribute('aria-pressed', String(!on));
+      return;
+    }
+    document.getElementById('screen').dataset.state = btn.dataset.set;
+    this.querySelectorAll('button[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+  });
+</script>
+</body>
+</html>
